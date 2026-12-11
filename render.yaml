@@ -1,0 +1,16 @@
+# One-click deploy on Render (free web service). Data by CoinGecko API.
+# Set COINGECKO_API_KEY in the Render dashboard — never commit a real key.
+# Without a key the demo wallets still work from the labelled recordings.
+services:
+  - type: web
+    name: fillaudit
+    runtime: node
+    plan: free
+    buildCommand: "true" # zero dependencies, nothing to install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: COINGECKO_API_KEY
+        sync: false # prompted for in the dashboard, not stored in git

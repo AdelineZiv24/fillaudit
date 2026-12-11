@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FillAudit — Solana execution-quality auditor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="6" fill="#1d4ed8"/><path d="M8 21 L14 13 L18 17 L24 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="9" r="2.4" fill="#f59e0b"/></svg>
+      <div>
+        <h1>FillAudit</h1>
+        <p>What did your Solana swaps really cost you?</p>
+      </div>
+    </div>
+    <div class="attrib">Data by CoinGecko API</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card audit-form">
+    <label for="wallet">Solana wallet address</label>
+    <div class="row">
+      <input id="wallet" type="text" spellcheck="false" autocomplete="off"
+             placeholder="Paste any Solana wallet — yours, a whale's, a bot's">
+      <select id="pages" title="Trade history depth">
+        <option value="1">Last 100 trades</option>
+        <option value="2" selected>Last 200 trades</option>
+        <option value="3">Last 300 trades</option>
+        <option value="5">Last 500 trades</option>
+      </select>
+      <button id="run">Audit fills</button>
+    </div>
+    <div class="demo-row">
+      <span>No wallet handy?</span>
+      <button class="linklike" data-demo="G5hPZmfpCG2sv2rRFrfhPit3UjgyoxCsTB8PkbgCZA4T">Audit a trader: memecoin vs tokenized NVDAx</button>
+      <span class="dot">·</span>
+      <button class="linklike" data-demo="5im56mFH8r2gyFsihg4pHdQbMTzoiAwpJMNuJhz7eanD">Audit a small retail wallet</button>
+    </div>
+    <p id="keynote" class="note" hidden></p>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <section id="results" hidden>
+    <div id="recorded-banner" class="recorded" hidden></div>
+    <div class="verdict card" id="verdict"></div>
+
+    <div class="grid stats" id="stats"></div>
+
+    <section class="card">
+      <h2>Hidden cost over time <span class="sub">cumulative USD (top) · per-trade cost in bps (bottom)</span></h2>
+      <div id="chart"></div>
+      <p class="note">Each dot is one benchmarked trade, sized by USD volume.
+      <span class="dotkey pos"></span> paid vs arrival price ·
+      <span class="dotkey neg"></span> filled better than arrival ·
+      <span class="dotkey tok"></span> tokenized stock (xStock).
+      Hover a dot for the trade. The bps axis is clipped at the 90th percentile so one
+      illiquid fill cannot flatten the rest — clipped dots sit on the edge.</p>
+    </section>
+
+    <section class="card">
+      <h2>Execution quality by asset <span class="sub">same wallet, very different fills</span></h2>
+      <div id="byasset"></div>
+      <p class="note" id="asset-note"></p>
+    </section>
+
+    <div class="grid two">
+      <section class="card">
+        <h2>Cost distribution <span class="sub">basis points vs arrival price</span></h2>
+        <div id="buckets"></div>
+        <p class="note">1 bp = 0.01%. Negative = filled better than the arrival price
+        (favourable drift). Positive = hidden cost paid.</p>
+      </section>
+      <section class="card">
+        <h2>By DEX</h2>
+        <div id="bydex"></div>
+        <h2 class="mt">Wallet context</h2>
+        <div id="context"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Worst fills <span class="sub">largest hidden cost in USD</span></h2>
+      <div class="tablewrap"><table id="worst"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>All audited trades</h2>
+      <div class="tablewrap tall"><table id="trades"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Share this audit</h2>
+      <div class="sharewrap"><canvas id="sharecard" width="1200" height="630"></canvas></div>
+      <div class="sharebtns">
+        <button id="download-card" type="button">Download share card (PNG)</button>
+        <button id="copy-summary" type="button">Copy summary text</button>
+        <span id="copy-status" class="note"></span>
+      </div>
+    </section>
+  </section>
+
+  <section class="card method">
+    <h2>Methodology — read this before trusting the numbers</h2>
+    <ul>
+      <li><strong>Benchmark = arrival price.</strong> Each swap's fill price (from CoinGecko
+        wallet-trade data) is compared with the pool's closing price in the candle bucket
+        <em>before</em> the trade (minute candles for recent activity, hour/day for older —
+        the candle size used is shown in the stats; older benchmarks are staler and carry
+        more drift). If that bucket has no candle (illiquid pool), the close up to three
+        buckets back is used, then the trade bucket's open. This is implementation
+        shortfall: it bundles your price impact, pool fees embedded in the fill, and market
+        drift since the benchmark. It is <em>not</em> pure slippage, and a negative cost
+        usually means the market moved your way, not that the DEX paid you.
+        A second lens, <strong>vs same-bucket typical price</strong> (H+L+C)/3, strips most of that
+        drift out and isolates execution inside the bucket. Both numbers are always shown.</li>
+      <li><strong>Risk token.</strong> Costs are measured on the non-SOL / non-stablecoin leg of
+        each swap (SOL itself in SOL/stable pools; the pool's base token in token/token
+        pools), priced in USD from the pool's own OHLCV series. Stablecoin/stablecoin
+        swaps have no risk leg and are counted unbenchmarked, not as zero cost.</li>
+      <li><strong>Coverage is shown, not hidden.</strong> Trades in illiquid pools with no candle
+        near the trade, or in pools beyond the 30 highest-volume, are counted as unbenchmarked
+        and excluded from cost totals. Multi-hop routes appear once per pool leg, so trade
+        counts and volume count legs, not transactions. Trades CoinGecko flags anomalous
+        stay in the totals and are labelled in the table.</li>
+      <li><strong>Sandwich flags are patterns, not proof.</strong> A trade is flagged only when the
+        same other wallet trades the same pool on both sides of it within ±2 blocks. The API's
+        pool-trade window covers recent trades only, so older trades are marked not assessable.</li>
+      <li><strong>Anomalous</strong> is CoinGecko's own <code>is_anomalous</code> flag on the trade.</li>
+    </ul>
+    <p class="note">Endpoints used: wallet trades, pool OHLCV, pool trades, token metadata,
+    wallet balances and PnL — all CoinGecko onchain API, network <code>solana</code>.
+    Read-only: no wallet connection, no signatures, nothing leaves your browser except the address you paste.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>FillAudit — built for the Long Tail hackathon (CoinGecko API × Superteam).</span>
+  <span>Data by CoinGecko API</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "description": "Solana execution-quality & hidden-cost auditor \u2014 what did your swaps really cost you? Data by CoinGecko API.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "fillaudit",
+  "scripts": {
+    "start": "node server.js",
+    "record-demo": "node scripts/record-demo.mjs"
+  },
+  "type": "module",
+  "version": "0.2.0"
+}
