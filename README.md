@@ -12,6 +12,10 @@ stated on the page, not buried.
 Built for the **Long Tail hackathon** (CoinGecko API × Superteam Earn),
 Trading & Financial Markets track.
 
+**▶ Live demo: https://fillaudit-production.up.railway.app** — click either
+demo button; no wallet or key needed to see a full audit.
+**🎬 Video demo (56s): https://x.com/heyadell_xbt/status/2131242861974962619**
+
 Data by CoinGecko API.
 
 ![FillAudit audit result](docs/screenshot-audit.png)
